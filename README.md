@@ -2,7 +2,6 @@
 
 Offline-first Flutter app that tracks GPS (real or simulated), queues points locally when offline, and syncs them to a **mock REST API** when connectivity returns — without duplicate uploads.
 
-It also demonstrates assignment-level **background tracking** on Android/iOS (minimized, locked, and resume-after-kill).
 
 ## Requirements coverage
 
