@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -179,11 +180,19 @@ void backgroundOnStart(ServiceInstance service) async {
     });
   }
 
+  /// Mock API is in-process (no real HTTP), so sync must be gated on the
+  /// device network interface — otherwise points would "upload" with no data.
+  Future<bool> canSync() async {
+    final results = await Connectivity().checkConnectivity();
+    if (results.isEmpty) return false;
+    return results.any((r) => r != ConnectivityResult.none);
+  }
+
   Future<void> syncPending() async {
-    if (await session.forceOffline()) return;
+    if (!await canSync()) return;
     final pending = await repository.pendingRecords();
     for (final item in pending) {
-      if (await session.forceOffline()) break;
+      if (!await canSync()) break;
       await repository.syncOne(item);
     }
     service.invoke('sync_done');
@@ -311,10 +320,6 @@ void backgroundOnStart(ServiceInstance service) async {
     await service.stopSelf();
   });
 
-  service.on('update_force_offline').listen((event) async {
-    await session.setForceOffline(event?['value'] == true);
-  });
-
   service.on('ui_paused').listen((event) async {
     _bgLog('UI paused/minimized — taking over collection');
     await session.setUiCollecting(false);
@@ -360,7 +365,6 @@ class BackgroundTrackingFacade {
 
   Future<void> start({
     required bool useSimulation,
-    required bool forceOffline,
   }) async {
     // Stop any stale instance WITHOUT clearing the session flag.
     if (await _service.isRunning()) {
@@ -369,7 +373,6 @@ class BackgroundTrackingFacade {
     }
 
     await _session.setUseSimulation(useSimulation);
-    await _session.setForceOffline(forceOffline);
     await _session.setUiCollecting(true);
     await _session.setTrackingActive(true);
 
@@ -396,13 +399,6 @@ class BackgroundTrackingFacade {
     await _session.setUiCollecting(true);
     if (await _service.isRunning()) {
       _service.invoke('ui_resumed');
-    }
-  }
-
-  Future<void> updateForceOffline(bool value) async {
-    await _session.setForceOffline(value);
-    if (await _service.isRunning()) {
-      _service.invoke('update_force_offline', {'value': value});
     }
   }
 

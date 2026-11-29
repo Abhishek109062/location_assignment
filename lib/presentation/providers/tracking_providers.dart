@@ -73,7 +73,6 @@ class TrackingUiState {
     this.isTracking = false,
     this.useSimulation = true,
     this.isOnline = true,
-    this.forceOffline = false,
     this.isSyncing = false,
     this.records = const [],
     this.visibleLimit = TrackingController.pageSize,
@@ -86,7 +85,6 @@ class TrackingUiState {
   final bool isTracking;
   final bool useSimulation;
   final bool isOnline;
-  final bool forceOffline;
   final bool isSyncing;
   final List<LocationRecord> records;
   /// How many newest rows to load from SQLite.
@@ -102,7 +100,6 @@ class TrackingUiState {
     bool? isTracking,
     bool? useSimulation,
     bool? isOnline,
-    bool? forceOffline,
     bool? isSyncing,
     List<LocationRecord>? records,
     int? visibleLimit,
@@ -116,7 +113,6 @@ class TrackingUiState {
       isTracking: isTracking ?? this.isTracking,
       useSimulation: useSimulation ?? this.useSimulation,
       isOnline: isOnline ?? this.isOnline,
-      forceOffline: forceOffline ?? this.forceOffline,
       isSyncing: isSyncing ?? this.isSyncing,
       records: records ?? this.records,
       visibleLimit: visibleLimit ?? this.visibleLimit,
@@ -171,17 +167,11 @@ class TrackingController extends Notifier<TrackingUiState> {
     final sync = ref.read(syncServiceProvider);
     final session = ref.read(trackingSessionStoreProvider);
 
-    // Restore Force offline BEFORE sync starts — otherwise a relaunch while
-    // Force offline was on would immediately upload and clear the queue.
     final useSim = await session.useSimulation();
-    final forceOffline = await session.forceOffline();
-    connectivity.setForceOffline(forceOffline);
-
     await connectivity.start();
 
     state = state.copyWith(
       isOnline: connectivity.isOnline,
-      forceOffline: connectivity.forceOffline,
       useSimulation: useSim,
     );
 
@@ -190,7 +180,6 @@ class TrackingController extends Notifier<TrackingUiState> {
     _connectivitySub = connectivity.onStatusChanged.listen((online) async {
       state = state.copyWith(
         isOnline: online,
-        forceOffline: connectivity.forceOffline,
         statusMessage: online
             ? 'Back online — syncing…'
             : 'Offline — queuing locally',
@@ -257,10 +246,7 @@ class TrackingController extends Notifier<TrackingUiState> {
       if (supportsBackgroundTracking) {
         final facade = ref.read(backgroundTrackingFacadeProvider);
         if (!await facade.isRunning()) {
-          await facade.start(
-            useSimulation: state.useSimulation,
-            forceOffline: state.forceOffline,
-          );
+          await facade.start(useSimulation: state.useSimulation);
           _listenToBackgroundEvents();
         }
         await facade.notifyUiPaused();
@@ -391,10 +377,7 @@ class TrackingController extends Notifier<TrackingUiState> {
       }
 
       final facade = ref.read(backgroundTrackingFacadeProvider);
-      await facade.start(
-        useSimulation: state.useSimulation,
-        forceOffline: state.forceOffline,
-      );
+      await facade.start(useSimulation: state.useSimulation);
       _listenToBackgroundEvents();
     } else {
       if (!state.useSimulation) {
@@ -448,23 +431,6 @@ class TrackingController extends Notifier<TrackingUiState> {
     ref.read(locationServiceProvider).setUseSimulation(value);
     unawaited(ref.read(trackingSessionStoreProvider).setUseSimulation(value));
     state = state.copyWith(useSimulation: value);
-  }
-
-  void setForceOffline(bool value) {
-    ref.read(connectivityServiceProvider).setForceOffline(value);
-    unawaited(ref.read(trackingSessionStoreProvider).setForceOffline(value));
-    if (supportsBackgroundTracking) {
-      unawaited(
-        ref.read(backgroundTrackingFacadeProvider).updateForceOffline(value),
-      );
-    }
-    state = state.copyWith(
-      forceOffline: value,
-      isOnline: ref.read(connectivityServiceProvider).isOnline,
-      statusMessage: value
-          ? 'Forced offline — records will queue'
-          : 'Forced offline disabled',
-    );
   }
 
   Future<void> syncNow() async {

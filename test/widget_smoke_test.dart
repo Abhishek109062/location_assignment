@@ -23,12 +23,10 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('widget_smoke_');
     connectivity = _FakeConnectivity();
     when(() => connectivity.isOnline).thenReturn(true);
-    when(() => connectivity.forceOffline).thenReturn(false);
     when(() => connectivity.start()).thenAnswer((_) async {});
     when(() => connectivity.dispose()).thenAnswer((_) async {});
     when(() => connectivity.onStatusChanged)
         .thenAnswer((_) => const Stream<bool>.empty());
-    when(() => connectivity.setForceOffline(any())).thenReturn(null);
   });
 
   tearDown(() async {
@@ -57,6 +55,6 @@ void main() {
 
     expect(find.text('Location Tracker'), findsOneWidget);
     expect(find.text('Start tracking'), findsOneWidget);
-    expect(find.text('Force offline'), findsOneWidget);
+    expect(find.text('Use simulated GPS'), findsOneWidget);
   });
 }

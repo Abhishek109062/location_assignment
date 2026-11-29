@@ -33,10 +33,10 @@ On first **Start tracking**, allow:
 ### Demo flow for reviewers
 
 1. Keep **Use simulated GPS** on (default).
-2. Turn on **Force offline**.
-3. Tap **Start tracking** — new points are queued locally.
+2. Turn off Wi‑Fi / mobile data (or enable Airplane Mode).
+3. Tap **Start tracking** — new points stay **Pending** in the local queue.
 4. Open **Locations** — pending and synced items appear in one list with status chips (paginated via **Show more**).
-5. Turn **Force offline** off (or tap the cloud upload icon) — queue syncs; statuses flip to Synced in place.
+5. Turn network back on (or tap the cloud upload icon) — queue syncs; statuses flip to Synced in place.
 6. Minimize / lock the phone — tracking continues via the background service (Android notification stays visible).
 7. Force-kill and reopen — session can auto-resume; pending points sync when online.
 
@@ -58,7 +58,7 @@ lib/
     repositories/location_repository.dart
   services/
     location_service.dart               # Real / simulated GPS (UI)
-    connectivity_service.dart           # Network + Force offline
+    connectivity_service.dart           # Wi‑Fi / data reachability
     sync_service.dart                   # Drain queue, idempotent uploads
     background_tracking_service.dart    # Android/iOS background isolate
     tracking_session_store.dart         # SharedPreferences session flags

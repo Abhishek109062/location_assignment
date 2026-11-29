@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-/// Observes device network reachability and supports a manual offline override
-/// so reviewers can demo the queue without toggling Airplane Mode.
+/// Observes whether the device currently has a network interface
+/// (Wi‑Fi / cellular / ethernet). Sync runs only while [isOnline] is true.
 class ConnectivityService {
   ConnectivityService({Connectivity? connectivity})
       : _connectivity = connectivity ?? Connectivity();
@@ -12,13 +12,9 @@ class ConnectivityService {
   final _controller = StreamController<bool>.broadcast();
 
   StreamSubscription<List<ConnectivityResult>>? _sub;
-  bool _forceOffline = false;
   bool _lastDeviceOnline = true;
 
-  bool get forceOffline => _forceOffline;
-
-  /// Effective online state (device AND not force-offline).
-  bool get isOnline => !_forceOffline && _lastDeviceOnline;
+  bool get isOnline => _lastDeviceOnline;
 
   Stream<bool> get onStatusChanged => _controller.stream;
 
@@ -31,11 +27,6 @@ class ConnectivityService {
       _lastDeviceOnline = _isOnline(results);
       _emit();
     });
-  }
-
-  void setForceOffline(bool value) {
-    _forceOffline = value;
-    _emit();
   }
 
   bool _isOnline(List<ConnectivityResult> results) {

@@ -63,15 +63,6 @@ class HomeScreen extends ConsumerWidget {
                           ? null
                           : controller.setUseSimulation,
                     ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Force offline'),
-                      subtitle: const Text(
-                        'Simulate no internet — points queue locally',
-                      ),
-                      value: state.forceOffline,
-                      onChanged: controller.setForceOffline,
-                    ),
                     const SizedBox(height: 12),
                     TrackingActions(
                       isTracking: state.isTracking,

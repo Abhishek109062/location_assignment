@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class TrackingSessionStore {
   static const trackingActiveKey = 'tracking_active';
   static const useSimulationKey = 'use_simulation';
-  static const forceOfflineKey = 'force_offline';
   static const uiCollectingKey = 'ui_collecting';
 
   Future<SharedPreferences> _freshPrefs() async {
@@ -34,16 +33,6 @@ class TrackingSessionStore {
   Future<bool> useSimulation() async {
     final prefs = await _freshPrefs();
     return prefs.getBool(useSimulationKey) ?? true;
-  }
-
-  Future<void> setForceOffline(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(forceOfflineKey, value);
-  }
-
-  Future<bool> forceOffline() async {
-    final prefs = await _freshPrefs();
-    return prefs.getBool(forceOfflineKey) ?? false;
   }
 
   /// When true, the UI isolate is already writing GPS points — the background
