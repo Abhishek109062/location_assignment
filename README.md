@@ -1,4 +1,4 @@
-# Location Tracker — Flutter Technical Assessment
+# Location Tracker — 
 
 Offline-first Flutter app that tracks GPS (real or simulated), queues points locally when offline, and syncs them to a **mock REST API** when connectivity returns — without duplicate uploads.
 
